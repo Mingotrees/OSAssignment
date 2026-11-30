@@ -43,3 +43,10 @@ export function timelineReveal(left: number, right: number, from: number, finish
   const { delay, duration } = timelineTransition(start - from, right - from, finish - from, false);
   return { scale: (start - left) / (right - left), delay, duration };
 }
+
+export function ganttStepTransition(reducedMotion: boolean) {
+  return {
+    duration: reducedMotion ? 0 : motionTokens.duration.fast,
+    ease: motionTokens.easing.smooth,
+  };
+}

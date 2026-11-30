@@ -102,6 +102,7 @@ export default function App() {
     <a className="skip-link" href="#workspace">Skip to simulator</a>
     <header className="topbar"><div className="topbar-inner">
       <a className="brand" href="#workspace" aria-label="Dispatch simulator"><span className="brand-mark"><Mark /></span>dispatch</a>
+      <p className="team-names" aria-label="Team members">Jhanell Mingo <span aria-hidden="true">·</span> Jose Miguel Carumba <span aria-hidden="true">·</span> Chrislyr John Tan</p>
       <div className="header-actions"><span className="course-label">CS 3104N <span>/</span> OPERATING SYSTEMS</span><button className="theme-button" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => setDark(!dark)}><span aria-hidden="true">{dark ? '◐' : '◑'}</span><span>{dark ? 'Light' : 'Dark'}</span></button></div>
     </div></header>
 

@@ -1,6 +1,6 @@
 // Member 3: tests for the timeline animation timing in motion.ts.
 import { describe, expect, it } from 'vitest';
-import { motionTokens, timelineReveal, timelineTransition } from './motion';
+import { ganttStepTransition, motionTokens, timelineReveal, timelineTransition } from './motion';
 
 describe('timelineTransition', () => {
   it('reveals consecutive segments at the same rate as the progress line', () => {
@@ -36,5 +36,18 @@ describe('timelineReveal', () => {
 
   it('uses only the visible part of a segment on a later page', () => {
     expect(timelineReveal(100, 120, 105, 120)).toMatchObject({ scale: 0.25, delay: 0, duration: 1 });
+  });
+});
+
+describe('ganttStepTransition', () => {
+  it('uses smooth fast timing when motion is allowed and instant timing for reduced motion', () => {
+    expect(ganttStepTransition(false)).toEqual({
+      duration: motionTokens.duration.fast,
+      ease: motionTokens.easing.smooth,
+    });
+    expect(ganttStepTransition(true)).toEqual({
+      duration: 0,
+      ease: motionTokens.easing.smooth,
+    });
   });
 });

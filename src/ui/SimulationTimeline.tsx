@@ -1,11 +1,11 @@
 // Member 3: interactive Gantt chart.
 // Turns engine segments into colored bars. Two modes: Step-by-step (playhead + arrow keys) and Full schedule.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { AnimatePresence, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { SimulationResult } from '../engine';
 import { demoState, stepTime } from './simulationDemo';
-import { timelineReveal } from './motion';
+import { ganttStepTransition, timelineReveal } from './motion';
 
 // From App: the simulation result, a PID -> color function, and the selected process.
 interface Props {
@@ -90,26 +90,34 @@ export default function SimulationTimeline({ result, color, selected, onSelect }
       <div className="gantt-chart" style={{ '--gantt-width': `${columns * 44}px`, '--gantt-cell': `${100 / columns}%` } as CSSProperties}>
         <div className="gantt-header"><span className="gantt-label">Process / time</span><div className="gantt-axis">{Array.from({ length: columns + 1 }, (_, i) => <span key={i} style={{ left: `${i / columns * 100}%` }}>{start + i * interval}</span>)}</div></div>
         {/* Gantt rows: one per process, plus IDLE. */}
-        <div className="gantt-body" key={replay}>
+        <div className="gantt-body" key={`${replay}-${start}`}>
           {chartRows.map(row => <div className={`gantt-row${row.status === 'Running' ? ' is-running' : ''}`} key={row.pid}>
             <div className="gantt-label"><strong title={row.pid}>{row.pid}</strong><small>{row.status}{isStep && row.pid !== 'IDLE' && row.status !== 'Not arrived' ? ` / ${row.remaining} left` : ''}</small></div>
             <div className="gantt-lane">
               {/* Bars for this row: only segments on this page (and, in step mode, already started). */}
-              {result.segments.filter(s => s.pid === row.pid && s.start < finish && s.end > start && s.start < shownTime).map(s => {
-                // Clip the bar to the page and, in step mode, to the current time (so bars grow as you step).
-                const left = Math.max(start, s.start);
-                const right = Math.min(finish, s.end, shownTime);
-                const reason = right < s.end ? (s.reason === 'idle' ? 'idle' : 'running') : s.reason;
-                const reveal = isStep || revealFrom === null ? null : timelineReveal(left, right, revealFrom, finish);
-                // Position as a percentage of the page: left = (start - pageStart) / span, width = length / span.
-                // Example: P3 runs 7 -> 11 on a 0 -> 20 chart -> left 35%, width 20%.
-                return <button key={s.start} className={`gantt-bar${reveal ? ' gantt-bar-reveal' : ''}${s.reason === 'idle' ? ' idle-segment' : ''}${selected === s.pid ? ' selected-segment' : ''}`}
-                  style={{ left: `${(left - start) / duration * 100}%`, width: `${(right - left) / duration * 100}%`, backgroundColor: s.reason === 'idle' ? undefined : color(s.pid),
-                    ...(reveal && { '--gantt-reveal-scale': reveal.scale, '--gantt-reveal-delay': `${reveal.delay}s`, '--gantt-reveal-duration': `${reveal.duration}s` }) } as CSSProperties}
-                  aria-label={`${s.pid}: ${left} to ${right}; ${reason}`} title={`${s.pid}: ${left} to ${right} (${reason})`} aria-pressed={selected === s.pid} onClick={() => onSelect(s.pid)}><span>{right - left >= interval ? s.pid : ''}</span></button>;
-              })}
+              <AnimatePresence initial={false}>
+                {result.segments.filter(s => s.pid === row.pid && s.start < finish && s.end > start && s.start < shownTime).map(s => {
+                  // Clip the bar to the page and, in step mode, to the current time (so bars grow as you step).
+                  const left = Math.max(start, s.start);
+                  const right = Math.min(finish, s.end, shownTime);
+                  const reason = right < s.end ? (s.reason === 'idle' ? 'idle' : 'running') : s.reason;
+                  const reveal = isStep || revealFrom === null ? null : timelineReveal(left, right, revealFrom, finish);
+                  // Position as a percentage of the page: left = (start - pageStart) / span, width = length / span.
+                  // Example: P3 runs 7 -> 11 on a 0 -> 20 chart -> left 35%, width 20%.
+                  const width = `${(right - left) / duration * 100}%`;
+                  const animateStep = isStep && !reducedMotion;
+                  return <m.button key={s.start} className={`gantt-bar${reveal ? ' gantt-bar-reveal' : ''}${s.reason === 'idle' ? ' idle-segment' : ''}${selected === s.pid ? ' selected-segment' : ''}`}
+                    initial={animateStep ? { width: '0%' } : false}
+                    animate={{ width }}
+                    exit={animateStep ? { width: '0%' } : undefined}
+                    transition={ganttStepTransition(!animateStep)}
+                    style={{ left: `${(left - start) / duration * 100}%`, backgroundColor: s.reason === 'idle' ? undefined : color(s.pid),
+                      ...(reveal && { '--gantt-reveal-scale': reveal.scale, '--gantt-reveal-delay': `${reveal.delay}s`, '--gantt-reveal-duration': `${reveal.duration}s` }) } as CSSProperties}
+                    aria-label={`${s.pid}: ${left} to ${right}; ${reason}`} title={`${s.pid}: ${left} to ${right} (${reason})`} aria-pressed={selected === s.pid} onClick={() => onSelect(s.pid)}><span>{right - left >= interval ? s.pid : ''}</span></m.button>;
+                })}
+              </AnimatePresence>
               {/* Playhead: vertical line at the current time (44px per column). */}
-              {isStep && time >= start && time <= finish && <m.span className="gantt-playhead" aria-hidden="true" initial={false} animate={{ x: (time - start) / interval * 44 }} transition={{ duration: reducedMotion ? 0 : 0.16 }}/>}
+              {isStep && time >= start && time <= finish && <m.span className="gantt-playhead" aria-hidden="true" initial={false} animate={{ x: (time - start) / interval * 44 }} transition={ganttStepTransition(Boolean(reducedMotion))}/>}
             </div>
           </div>)}
         </div>
