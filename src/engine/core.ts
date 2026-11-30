@@ -1,3 +1,4 @@
+// Member 1 (Jose): shared helpers + the non-preemptive engine used by FCFS and Priority (NP).
 import type { Entry, Process, Reason, Segment, SimulationResult, Snapshot, Options } from './types';
 import { finish } from './metrics';
 
@@ -5,8 +6,11 @@ import { finish } from './metrics';
 export const prep = (ps: Process[]): Entry[] =>
   ps.map((p, idx) => ({ ...p, idx })).sort((a, b) => a.arrival - b.arrival || a.idx - b.idx);
 
+// List of PIDs, used in log messages.
 export const names = (q: Entry[]): string[] => q.map((p) => p.pid);
 
+// Example: priorities 1 and 3 with 'lower = higher' ticked -> ranks 1, 3 (1 wins).
+// Unticked -> ranks -1, -3 (3 wins). Smaller rank always means more urgent.
 /** Rank value: smaller = more urgent, whichever convention is selected. */
 export const pr = (p: Entry, lowerIsHigher: boolean): number => (p.priority ?? 0) * (lowerIsHigher ? 1 : -1);
 
@@ -31,6 +35,8 @@ export class Rec {
 }
 
 /** Shared engine for FCFS and Priority-NP: only the comparator differs. */
+// Loop: admit arrivals -> if nobody is ready, record IDLE and jump the clock
+// -> otherwise pick one with the comparator and run it to completion.
 export function nonPreemptive(ps: Process[], cmp: (a: Entry, b: Entry) => number, why: string, _o: Options): SimulationResult {
   const s = prep(ps);
   const r = new Rec(Object.fromEntries(s.map((p) => [p.pid, p.burst])));
@@ -49,9 +55,11 @@ export function nonPreemptive(ps: Process[], cmp: (a: Entry, b: Entry) => number
     ready.sort(cmp);
     const p = ready.shift() as Entry;
     r.note(t, p.pid, names(ready), `${p.pid} dispatched (${why}); runs ${p.burst} units to completion`);
+    // One Gantt segment for the whole burst (no interruptions).
     r.seg(p.pid, t, t + p.burst, 'completed');
     t += p.burst; r.rem[p.pid] = 0; done++;
     r.note(t, null, names(ready), `${p.pid} completes`);
   }
+  // metrics.ts turns the segments into TAT / WT / RT and averages.
   return finish(s, r);
 }

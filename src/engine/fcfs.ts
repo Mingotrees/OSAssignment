@@ -1,3 +1,4 @@
+// Member 1 (Jose): FCFS = nonPreemptive() + compare by arrival time, then input order.
 import type { Options, Process, SimulationResult } from './types';
 import { nonPreemptive } from './core';
 

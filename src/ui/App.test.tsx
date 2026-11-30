@@ -1,3 +1,4 @@
+// Member 3: renders the App and checks the main headings and labels appear.
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import App from './App';

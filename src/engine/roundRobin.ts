@@ -1,3 +1,4 @@
+// Member 2 (Jonel): Round Robin. FIFO queue; each process runs at most `quantum` units per turn.
 import type { Entry, Options, Process, SimulationResult } from './types';
 import { Rec, prep } from './core';
 import { finish } from './metrics';
@@ -10,12 +11,14 @@ export function roundRobin(ps: Process[], o: Options = {}): SimulationResult {
   const byPid = new Map(s.map((p) => [p.pid, p]));
   const r = new Rec(Object.fromEntries(s.map((p) => [p.pid, p.burst])));
   const queue: string[] = [];
+  // carry = start time of a segment that keeps going while a process is alone (merge case below).
   let t = 0, i = 0, done = 0, carry: number | null = null;
   const admit = (): void => {
     while (i < s.length && s[i].arrival <= t) { queue.push(s[i].pid); r.note(t, null, queue, `${s[i].pid} arrives and joins the ready queue`); i++; }
   };
   admit();
   while (done < s.length) {
+    // Queue empty: CPU idles until the next arrival.
     if (!queue.length) {
       const next = s[i].arrival;
       r.note(t, 'IDLE', [], `CPU idle from t=${t} to t=${next}`);
@@ -23,11 +26,14 @@ export function roundRobin(ps: Process[], o: Options = {}): SimulationResult {
     }
     const pid = queue.shift() as string;
     const p = byPid.get(pid) as Entry;
+    // Run for one quantum, or less if the process finishes sooner.
     const slice = Math.min(q, r.rem[pid]);
     const start: number = carry ?? t;
     if (carry === null) r.note(t, pid, queue, `${pid} dispatched for ${slice} units (${r.rem[pid]} left, quantum ${q})`);
     t += slice; r.rem[pid] -= slice;
+    // Example: P1's quantum ends at t=4 and P3 arrives at t=4 -> queue becomes [..., P3, P1].
     admit(); // new arrivals (incl. exactly at t) go in BEFORE the preempted process
+    // Three outcomes: finished / alone so keep running / quantum expired so go to the back.
     if (r.rem[pid] === 0) {
       r.seg(pid, start, t, 'completed'); carry = null; done++; r.note(t, null, queue, `${pid} completes`);
     } else if (queue.length === 0) {
