@@ -31,3 +31,10 @@ export function timelineTransition(start: number, end: number, total: number, re
     ease: motionTokens.easing.linear,
   };
 }
+
+export function timelineReveal(left: number, right: number, from: number, finish: number) {
+  if (right <= from) return null;
+  const start = Math.max(left, from);
+  const { delay, duration } = timelineTransition(start - from, right - from, finish - from, false);
+  return { scale: (start - left) / (right - left), delay, duration };
+}

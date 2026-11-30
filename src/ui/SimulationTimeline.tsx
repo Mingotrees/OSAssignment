@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { SimulationResult } from '../engine';
 import { demoState, stepTime } from './simulationDemo';
-import { timelineTransition } from './motion';
+import { timelineReveal } from './motion';
 
 interface Props {
   result: SimulationResult;
@@ -18,6 +18,7 @@ export default function SimulationTimeline({ result, color, selected, onSelect }
   const [interval, setInterval] = useState(1);
   const [page, setPage] = useState(0);
   const [replay, setReplay] = useState(0);
+  const [revealFrom, setRevealFrom] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
   const end = result.segments[result.segments.length - 1]?.end ?? 0;
@@ -53,13 +54,13 @@ export default function SimulationTimeline({ result, color, selected, onSelect }
   }, [time, start, interval, isStep]);
 
   return <section className="panel timeline-panel" aria-labelledby="timeline-title">
-    <div className="panel-heading"><div><h2 id="timeline-title">Execution timeline</h2><p>Processes on rows. Time across columns.</p></div><button className="replay-button" onClick={() => { setTime(0); setPage(0); setReplay(r => r + 1); }}>{isStep ? 'Restart demo' : 'Replay'}</button></div>
+    <div className="panel-heading"><div><h2 id="timeline-title">Execution timeline</h2><p>Processes on rows. Time across columns.</p></div><button className="replay-button" onClick={() => { setTime(0); setPage(0); setRevealFrom(0); setReplay(r => r + 1); if (scrollRef.current) scrollRef.current.scrollLeft = 0; }}>{isStep ? 'Restart demo' : 'Replay'}</button></div>
     <div className="demo-toolbar">
       <div className="simulation-modes" role="group" aria-label="Simulation mode">
         <button aria-pressed={isStep} onClick={() => setMode('step')}>Step-by-step</button>
-        <button aria-pressed={!isStep} onClick={() => setMode('full')}>Full schedule</button>
+        <button aria-pressed={!isStep} onClick={() => { if (!isStep) return; setPage(start / pageSpan); setRevealFrom(time); setMode('full'); }}>Full schedule</button>
       </div>
-      <label className="interval-control">Time interval <select aria-label="Time interval" value={interval} onChange={event => { setInterval(Number(event.target.value)); setPage(0); }}><option value="0.5">0.5 units</option><option value="1">1 unit</option></select></label>
+      <label className="interval-control">Time interval <select aria-label="Time interval" value={interval} onChange={event => { setInterval(Number(event.target.value)); setPage(0); setRevealFrom(null); }}><option value="0.5">0.5 units</option><option value="1">1 unit</option></select></label>
     </div>
     {isStep && <div className="demo-controls">
       <div className="step-buttons"><button aria-label="Previous step" aria-keyshortcuts="ArrowLeft" disabled={time === 0} onClick={() => setTime(t => stepTime(t, -1, interval, end))}><Arrow backwards/> Previous</button><button aria-label="Next step" aria-keyshortcuts="ArrowRight" disabled={time === end} onClick={() => setTime(t => stepTime(t, 1, interval, end))}>Next <Arrow/></button></div>
@@ -67,23 +68,23 @@ export default function SimulationTimeline({ result, color, selected, onSelect }
       <p className="demo-key-hint">Use Left / Right arrow keys to step</p>
     </div>}
     <div className="demo-summary" role="status" aria-live="polite"><strong>{isStep ? `Time ${time}` : 'Complete schedule'}</strong><span>{isStep ? state.description : `${result.results.length} processes across ${end} time units. Select a bar to inspect a process.`}</span></div>
-    {end > pageSpan && <div className="chart-pages"><span>Showing {start} to {finish} units</span>{!isStep && <><button disabled={page === 0} onClick={() => setPage(p => p - 1)}>Earlier times</button><button disabled={finish >= end} onClick={() => setPage(p => p + 1)}>Later times</button></>}</div>}
+    {end > pageSpan && <div className="chart-pages"><span>Showing {start} to {finish} units</span>{!isStep && <><button disabled={page === 0} onClick={() => { setPage(p => p - 1); setRevealFrom(null); }}>Earlier times</button><button disabled={finish >= end} onClick={() => { setPage(p => p + 1); setRevealFrom(null); }}>Later times</button></>}</div>}
     <div ref={scrollRef} className="gantt-scroll" tabIndex={0} role="region" aria-label="Process Gantt chart, horizontally scrollable">
       <div className="gantt-chart" style={{ '--gantt-width': `${columns * 44}px`, '--gantt-cell': `${100 / columns}%` } as CSSProperties}>
         <div className="gantt-header"><span className="gantt-label">Process / time</span><div className="gantt-axis">{Array.from({ length: columns + 1 }, (_, i) => <span key={i} style={{ left: `${i / columns * 100}%` }}>{start + i * interval}</span>)}</div></div>
-        <div className="gantt-body" key={`${mode}:${replay}`}>
+        <div className="gantt-body" key={replay}>
           {chartRows.map(row => <div className={`gantt-row${row.status === 'Running' ? ' is-running' : ''}`} key={row.pid}>
             <div className="gantt-label"><strong title={row.pid}>{row.pid}</strong><small>{row.status}{isStep && row.pid !== 'IDLE' && row.status !== 'Not arrived' ? ` / ${row.remaining} left` : ''}</small></div>
             <div className="gantt-lane">
-              {result.segments.filter(s => s.pid === row.pid && s.start < finish && s.end > start && s.start < shownTime).map((s, i) => {
+              {result.segments.filter(s => s.pid === row.pid && s.start < finish && s.end > start && s.start < shownTime).map(s => {
                 const left = Math.max(start, s.start);
                 const right = Math.min(finish, s.end, shownTime);
                 const reason = right < s.end ? (s.reason === 'idle' ? 'idle' : 'running') : s.reason;
-                return <m.button key={`${s.start}:${i}`} className={`gantt-bar${s.reason === 'idle' ? ' idle-segment' : ''}${selected === s.pid ? ' selected-segment' : ''}`}
-                  style={{ left: `${(left - start) / duration * 100}%`, width: `${(right - left) / duration * 100}%`, backgroundColor: s.reason === 'idle' ? undefined : color(s.pid) }}
-                  initial={isStep || reducedMotion ? false : { scaleX: 0 }} animate={{ scaleX: 1 }}
-                  transition={isStep ? { duration: 0 } : timelineTransition(s.start, s.end, end, !!reducedMotion)}
-                  aria-label={`${s.pid}: ${left} to ${right}; ${reason}`} title={`${s.pid}: ${left} to ${right} (${reason})`} aria-pressed={selected === s.pid} onClick={() => onSelect(s.pid)}><span>{right - left >= interval ? s.pid : ''}</span></m.button>;
+                const reveal = isStep || revealFrom === null ? null : timelineReveal(left, right, revealFrom, finish);
+                return <button key={s.start} className={`gantt-bar${reveal ? ' gantt-bar-reveal' : ''}${s.reason === 'idle' ? ' idle-segment' : ''}${selected === s.pid ? ' selected-segment' : ''}`}
+                  style={{ left: `${(left - start) / duration * 100}%`, width: `${(right - left) / duration * 100}%`, backgroundColor: s.reason === 'idle' ? undefined : color(s.pid),
+                    ...(reveal && { '--gantt-reveal-scale': reveal.scale, '--gantt-reveal-delay': `${reveal.delay}s`, '--gantt-reveal-duration': `${reveal.duration}s` }) } as CSSProperties}
+                  aria-label={`${s.pid}: ${left} to ${right}; ${reason}`} title={`${s.pid}: ${left} to ${right} (${reason})`} aria-pressed={selected === s.pid} onClick={() => onSelect(s.pid)}><span>{right - left >= interval ? s.pid : ''}</span></button>;
               })}
               {isStep && time >= start && time <= finish && <m.span className="gantt-playhead" aria-hidden="true" initial={false} animate={{ x: (time - start) / interval * 44 }} transition={{ duration: reducedMotion ? 0 : 0.16 }}/>}
             </div>

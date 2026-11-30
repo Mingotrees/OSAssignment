@@ -165,6 +165,13 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .gantt-bar span { display: block; overflow: hidden; white-space: nowrap; padding: 0 3px; font: .625rem 'JetBrains Mono', monospace; }
 .gantt-bar:hover { filter: brightness(1.1); }
 .gantt-bar:active { transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .gantt-bar-reveal { animation: gantt-reveal var(--gantt-reveal-duration) linear var(--gantt-reveal-delay) backwards; }
+}
+@keyframes gantt-reveal {
+  from { transform: scaleX(var(--gantt-reveal-scale)); }
+  to { transform: scaleX(1); }
+}
 .gantt-bar.selected-segment { outline: 2px solid var(--ink); outline-offset: 1px; }
 .gantt-bar.idle-segment { background: repeating-linear-gradient(45deg, var(--line), var(--line) 4px, var(--soft) 4px, var(--soft) 8px); color: var(--ink); }
 .gantt-playhead { position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 2px; background: var(--accent); pointer-events: none; }
@@ -213,6 +220,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .execution-log > div > span { color: var(--muted); }
 .execution-log p { margin: 0; overflow-wrap: anywhere; }
 .field-error { color: #b85546; display: block; font-size: .625rem; line-height: 1.5; margin: 4px 0; }
+.queue-error { padding-inline: 22px; }
 .error-state { text-align: center; padding: 70px 30px; }
 .error-state > span { display: block; font-size: 1.5625rem; color: #b85546; margin-bottom: 20px; }
 .error-state p { color: var(--muted); font-size: .8125rem; }
