@@ -1,3 +1,5 @@
+// Member 1 (Jose): Priority (NP) = nonPreemptive() + the byPriority comparator.
+// Default: lower number = higher priority (toggle in the UI).
 import type { Options, Process, SimulationResult } from './types';
 import { nonPreemptive, byPriority } from './core';
 

@@ -1,3 +1,4 @@
+// Member 3: tests for the timeline animation timing in motion.ts.
 import { describe, expect, it } from 'vitest';
 import { motionTokens, timelineReveal, timelineTransition } from './motion';
 

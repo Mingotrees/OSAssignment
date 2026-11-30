@@ -1,3 +1,4 @@
+// Member 3: tests for step mode (stepping forward/back, clamping at the ends, process status at time t).
 import { describe, expect, it } from 'vitest';
 import { simulate } from '../engine';
 import { demoState, stepTime } from './simulationDemo';

@@ -1,3 +1,4 @@
+// Member 1 (Jose): file import. Turns CSV/JSON text into raw rows; validate() then checks the values.
 import type { Raw } from './types';
 
 /** Expected header: pid,arrival,burst[,priority]. Throws Error with a clear message. */
@@ -6,6 +7,7 @@ export function parseCSV(text: string): Raw[] {
   if (lines.length < 2) throw new Error('CSV needs a header row and at least one data row');
   const head = lines[0].toLowerCase().split(',').map((h) => h.trim());
   for (const need of ['pid', 'arrival', 'burst']) if (!head.includes(need)) throw new Error(`CSV header missing column "${need}" (expected pid,arrival,burst,priority)`);
+  // Columns are matched by header name, so their order in the file does not matter.
   return lines.slice(1).map((line, n) => {
     const c = line.split(',').map((x) => x.trim());
     if (c.length > head.length) throw new Error(`CSV line ${n + 2} has too many columns`);
@@ -14,6 +16,7 @@ export function parseCSV(text: string): Raw[] {
   });
 }
 
+// JSON format: [{ "pid": "P1", "arrival": 0, "burst": 5, "priority": 1 }, ...]
 export function parseJSON(text: string): Raw[] {
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw new Error('Malformed JSON file'); }

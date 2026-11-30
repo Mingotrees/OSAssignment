@@ -1,3 +1,5 @@
+// Member 2 (Jonel): unit tests for all 4 algorithms (textbook answers, idle gaps, ties,
+// preemption, Round Robin quantum edge cases). Run with: npm test
 import { describe, it, expect } from 'vitest';
 import { simulate } from './index';
 import type { Process, SimulationResult } from './types';
